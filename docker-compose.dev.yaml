@@ -1,45 +1,55 @@
+version: '3.9'
+
 services:
-  #nginx
+  # Nginx
   web:
     image: nginx:latest
     ports:
       - "8080:80"
     volumes:
-      - ./nginx/conf.d/default.conf:/etc/nginx/conf.d/default.conf
+      - ./app:/var/www/html       # Laravel app files
+      - ./nginx/conf.d:/etc/nginx/conf.d
+    depends_on:
+      - app
 
-  #php
+  # PHP-FPM
   app:
-    build: 
+    build:
+      context: .
       dockerfile: ./php/Dockerfile
     volumes:
       - ./app:/var/www/html
     environment:
-      MYSQL_HOST: db
-      MYSQL_PORT: ${MYSQL_PORT}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      APP_ENV: local
+      APP_DEBUG: 1
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${MYSQL_DATABASE}
+      DB_USERNAME: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      REDIS_HOST: cache
+      REDIS_PORT: 6379
+
+  # MySQL
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
       MYSQL_USER: ${MYSQL_USER}
-      REDIS_HOST: cache
-      REDIS_PORT: ${REDIS_PORT}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysqldata:/var/lib/mysql
+    ports:
+      - "3306:3306"
 
-  #mysql
-  db:
-   image: mysql:8.0
-   volumes:
-     - mysqldata:/var/lib/mysql
-   ports:
-     - "3306:3306"
-   restart: unless-stopped
-   environment:
-     MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
-     MYSQL_USER: ${MYSQL_USER}
-     MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-     MYSQL_DATABASE: ${MYSQL_DATABASE}
-
-  #redis
+  # Redis
   cache:
-   image: redis:latest
-
+    image: redis:latest
+    ports:
+      - "6379:6379"
 
 volumes:
- mysqldata:
+  mysqldata:
